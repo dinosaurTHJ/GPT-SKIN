@@ -1664,9 +1664,9 @@ html[data-dream-skin="active"][data-dream-art-wide="true"] main:is(.main-surface
   background: transparent !important;
 }
 
-/* 新版标题栏下方的黑边是独立的顶部渐变，保留标题和滚动内容。 */
-html[data-dream-skin="active"] [data-app-shell-main-surface]
-  [aria-hidden="true"][class~="pointer-events-none"][class*="bg-[image:var(--app-shell-content-fade,"] {
+/* 会话和预览器的顶部渐变由独立装饰层绘制，兼容有无回退值的新版类名。 */
+html[data-dream-skin="active"]
+  :is([data-app-shell-fade], [class*="bg-[image:var(--app-shell-content-fade"])[aria-hidden="true"][class~="pointer-events-none"] {
   background-image: none !important;
 }
 
@@ -2142,6 +2142,23 @@ html[data-dream-skin="active"] [data-radix-popper-content-wrapper]:not([role]) {
 html[data-dream-skin="active"] [role="menu"] {
   background: rgb(var(--ds-panel-rgb) / .64) !important;
   border-color: rgb(var(--ds-muted-rgb) / .30) !important;
+}
+
+/* 折叠侧栏的悬浮预览与普通菜单使用相同的半透明底色。 */
+html[data-dream-skin="active"]
+  [data-slate-sidebar-content][class~="bg-(--app-shell-sidebar-popover-background)"] {
+  background-color: rgb(var(--ds-panel-rgb) / .64) !important;
+}
+
+/* 固定搜索栏叠在菜单底色上，只补一层较浅的底色以区分滚动内容。 */
+html[data-dream-skin="active"] [role="menu"]
+  .sticky[class~="bg-surface-elevated-secondary"][class~="before:bg-surface-elevated-secondary"] {
+  background-color: rgb(var(--ds-panel-rgb) / .34) !important;
+}
+
+html[data-dream-skin="active"] [role="menu"]
+  .sticky[class~="bg-surface-elevated-secondary"][class~="before:bg-surface-elevated-secondary"]::before {
+  background-color: transparent !important;
 }
 
 /* 个人菜单用侧栏同一套图像透明度和色系，不再叠出独立黑框。 */
@@ -3131,8 +3148,14 @@ html[data-dream-skin="active"] [data-dream-modal-clip="true"] {
   clip-path: var(--ds-modal-clip) !important;
 }
 
-/* 新版设置弹窗挂载在主工作区之外，内容区沿用弹窗外壳的主题底色。 */
-html[data-dream-skin="active"] .settings-dialog .settings-dialog-content {
+/* 模态遮罩保留点击和焦点行为，设置与搜索的内容区沿用外壳底色。 */
+html[data-dream-skin="active"] .codex-dialog-overlay {
+  background: transparent !important;
+  backdrop-filter: none !important;
+}
+
+html[data-dream-skin="active"] .settings-dialog .settings-dialog-content,
+html[data-dream-skin="active"] .unified-search-dialog .unified-search-surface {
   background: transparent !important;
 }
 
@@ -3467,10 +3490,12 @@ html[data-dream-skin="active"][data-dream-shell] body
   border-color: rgb(var(--ds-accent-rgb) / .45) !important;
 }
 
-/* 悬浮聊天放大后会替换装饰节点的尺寸类，按窗口标记统一底色与边缘。 */
+/* 悬浮聊天的装饰面板去底，保留新版通过阴影绘制的键盘焦点环。 */
 html[data-dream-skin="active"][data-dream-shell] body
   :is([data-pip-obstacle="quick-chat"],
-    [data-pip-obstacle="quick-chat"] > [class*="_floatingSurface_"]) {
+    [data-pip-obstacle="quick-chat"] > [class*="_floatingSurface_"],
+    [data-quick-chat-host] [class~="group/chat-frame"]
+      [class~="bg-surface-elevated-secondary"][class~="pointer-events-none"][class~="absolute"]) {
   background: transparent !important;
   backdrop-filter: none !important;
 }
