@@ -16,6 +16,10 @@ html[data-dream-skin="active"] {
   --ds-bg-rgb: 17 19 24;
   --ds-panel-rgb: 25 28 34;
   --ds-panel-2-rgb: 32 36 43;
+  /* 卡片沿用壁纸的透明度，悬浮菜单加深少许以隔开下层文字。 */
+  --ds-panel-tint: rgb(var(--ds-panel-rgb) / calc(1 - var(--ds-theme-image-opacity, .80)));
+  --ds-card-tint: rgb(var(--ds-panel-2-rgb) / calc(1 - var(--ds-theme-image-opacity, .80)));
+  --ds-menu-tint: rgb(var(--ds-panel-rgb) / clamp(.36, 1.23 - var(--ds-theme-image-opacity, .80), .72));
   --ds-text-rgb: 237 240 241;
   --ds-muted-rgb: 163 170 174;
   --ds-accent-rgb: 130 152 163;
@@ -53,7 +57,7 @@ html[data-dream-skin="active"] {
   --ds-immersive-sidebar: rgb(var(--ds-panel-rgb) / .46);
   --ds-task-immersive-sidebar: rgb(var(--ds-panel-rgb) / .70);
   --ds-immersive-chrome: rgb(var(--ds-panel-rgb) / .28);
-  --ds-immersive-composer: rgb(var(--ds-panel-rgb) / .44);
+  --ds-immersive-composer: var(--ds-panel-tint);
   --ds-immersive-composer-solid: color-mix(in srgb,
     rgb(var(--ds-panel-2-rgb)) 88%,
     rgb(var(--ds-muted-rgb)) 12%);
@@ -103,7 +107,7 @@ html[data-dream-skin="active"][data-dream-shell="light"] {
   --ds-immersive-sidebar: rgb(var(--ds-panel-rgb) / .48);
   --ds-task-immersive-sidebar: rgb(var(--ds-panel-rgb) / .72);
   --ds-immersive-chrome: rgb(var(--ds-panel-rgb) / .34);
-  --ds-immersive-composer: rgb(var(--ds-panel-rgb) / .46);
+  --ds-immersive-composer: var(--ds-panel-tint);
   --ds-immersive-composer-solid: rgb(var(--ds-panel-rgb) / .74);
   --ds-immersive-line: rgb(var(--ds-accent-rgb) / .24);
   --ds-task-immersive-edge: rgb(var(--ds-panel-rgb) / .86);
@@ -194,7 +198,7 @@ html[data-dream-skin="active"] [class~="bg-token-dropdown-background"] {
 html[data-dream-skin="active"][data-dream-shell="light"]
   :is([role="dialog"], [aria-modal="true"]) {
   color: var(--ds-text) !important;
-  background: rgb(var(--ds-panel-rgb) / .92) !important;
+  background: var(--ds-menu-tint) !important;
   border-color: rgb(var(--ds-muted-rgb) / .24) !important;
   box-shadow: 0 12px 32px rgb(var(--ds-bg-rgb) / .18) !important;
   backdrop-filter: blur(14px) saturate(106%) !important;
@@ -205,7 +209,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
   :is([class~="bg-token-main-surface-primary"], [class~="bg-token-dropdown-background"],
     [class~="bg-token-menu-background"], [class~="bg-token-surface-primary"]) {
   color: var(--ds-text) !important;
-  background: rgb(var(--ds-panel-rgb) / .94) !important;
+  background: transparent !important;
 }
 
 html[data-dream-skin="active"][data-dream-shell="light"]
@@ -327,10 +331,11 @@ html[data-dream-skin="active"][data-dream-media="video"] > #codex-dream-skin-vid
   pointer-events: none;
 }
 
-html[data-dream-skin="active"][data-dream-media="video"] body {
+/* 视频层已应用用户设置的透明度，首页、会话和切换中的工作区不再重复叠加图片遮罩。 */
+html[data-dream-skin="active"][data-dream-media="video"] > #codex-dream-skin-video ~ body {
   position: relative;
   z-index: 1;
-  background-color: transparent !important;
+  background: transparent !important;
 }
 
 /* 窗口外壳的原生渐变会覆盖视频，清除这一层以保留视频自身的透明度。 */
@@ -339,12 +344,31 @@ html[data-dream-skin="active"][data-dream-media="video"][data-codex-window-type=
   background-image: none !important;
 }
 
-html[data-dream-skin="active"][data-dream-media="video"]
+/* 全窗视频已统一调光，左栏和工作区共用同一层壁纸，避免在分界处重复压暗。 */
+html[data-dream-skin="active"][data-dream-media="video"] > #codex-dream-skin-video ~ body
   main:is(.main-surface, [data-app-shell-main-surface], [class*="_MainContentSurface_"]) {
-  background: linear-gradient(
-    rgb(var(--ds-bg-rgb) / .34),
-    rgb(var(--ds-bg-rgb) / .18)
-  ) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-dream-skin="active"][data-dream-media="video"] > #codex-dream-skin-video ~ body
+  :is(aside.app-shell-left-panel, [data-ds-part="sidebar"]) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 动态壁纸亮度会变化，用字影保持标题和正文清晰，避免在整个工作区铺底。 */
+html[data-dream-skin="active"][data-dream-media="video"]
+  :is(aside.app-shell-left-panel, [data-ds-part="sidebar"], [data-app-shell-main-surface],
+    [data-plugin-contextual-sidebar], [role="menu"], .codex-dialog),
+html[data-dream-skin="active"][data-dream-media="video"]
+  :is(aside.app-shell-left-panel, [data-ds-part="sidebar"]) button,
+html[data-dream-skin="active"][data-dream-media="video"]
+  [data-dream-home-hero="true"] [data-feature="game-source"],
+html[data-dream-skin="active"][data-dream-media="video"]
+  [data-dream-home-hero="true"] [data-feature="game-source"]::before {
+  text-shadow: 0 1px 2px rgb(var(--ds-bg-rgb) / .9), 0 0 6px rgb(var(--ds-bg-rgb) / .7) !important;
 }
 
 html[data-dream-skin="active"] aside.app-shell-left-panel {
@@ -415,8 +439,9 @@ html[data-dream-skin="active"] aside.app-shell-left-panel button[aria-label^="�
   color: var(--ds-secondary);
 }
 
-html[data-dream-skin="active"] aside.app-shell-left-panel [class~="bg-token-list-hover-background"],
-html[data-dream-skin="active"] aside.app-shell-left-panel [aria-current="page"] {
+/* 新版同时标记当前会话行及其标题按钮，只在外层绘制选中底色和边框。 */
+html[data-dream-skin="active"] aside.app-shell-left-panel
+  :is([class~="bg-token-list-hover-background"], [aria-current="page"]):not(:where([aria-current="page"] *)) {
   background: rgb(var(--ds-accent-rgb) / .12) !important;
   border: 1px solid rgb(var(--ds-accent-rgb) / .22) !important;
   box-shadow: 0 4px 16px rgb(var(--ds-bg-rgb) / .12) !important;
@@ -876,7 +901,7 @@ html[data-dream-skin="active"][data-dream-shell="light"] [role="main"][data-drea
 
 html[data-dream-skin="active"] main:is(.main-surface, [data-app-shell-main-surface], [class*="_MainContentSurface_"]) > header:is(.app-header-tint, [data-app-shell-header-edge-scroll], [class*="_Header_"]) {
   /* Preserve Codex's native fixed header geometry and side-panel controls. */
-  background: rgb(var(--ds-panel-rgb) / .90) !important;
+  background: var(--ds-panel-tint) !important;
   border-bottom: 1px solid var(--ds-line) !important;
   backdrop-filter: blur(14px) saturate(108%) !important;
 }
@@ -951,7 +976,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
 html[data-dream-skin="active"][data-dream-shell="dark"]
   [class~="group/application-menu-top-bar"] {
   color: var(--ds-text) !important;
-  background: rgb(var(--ds-panel-rgb) / .90) !important;
+  background: var(--ds-panel-tint) !important;
   border-bottom: 1px solid var(--ds-line) !important;
   box-shadow: 0 1px 12px rgb(var(--ds-bg-rgb) / .72) !important;
   backdrop-filter: blur(16px) saturate(90%) !important;
@@ -966,7 +991,7 @@ html[data-dream-skin="active"][data-dream-shell="dark"]
 html[data-dream-skin="active"][data-dream-shell="light"]
   [class~="group/application-menu-top-bar"] {
   color: var(--ds-text) !important;
-  background: rgb(var(--ds-panel-rgb) / .90) !important;
+  background: var(--ds-panel-tint) !important;
   border-bottom: 1px solid var(--ds-line) !important;
   box-shadow: 0 1px 12px rgb(var(--ds-bg-rgb) / .18) !important;
   backdrop-filter: blur(16px) saturate(96%) !important;
@@ -1202,7 +1227,7 @@ html[data-dream-skin="active"] [role="main"][data-dream-home-hero="true"] .group
   text-align: center !important;
   border: 1px solid rgb(var(--ds-muted-rgb) / .18) !important;
   border-radius: 18px !important;
-  background: rgb(var(--ds-panel-rgb) / .90) !important;
+  background: var(--ds-panel-tint) !important;
   color: var(--ds-text) !important;
   font-weight: 600 !important;
   line-height: 1.45 !important;
@@ -1508,7 +1533,7 @@ html[data-dream-skin="active"][data-dream-art-wide="true"] main:is(.main-surface
 
 html[data-dream-skin="active"][data-dream-art-wide="true"] main:is(.main-surface, [data-app-shell-main-surface], [class*="_MainContentSurface_"])[data-dream-surface-route="home"]
   [role="main"][data-dream-home-hero="true"] .group\/home-suggestions button {
-  background: rgb(var(--ds-panel-rgb) / .56) !important;
+  background: var(--ds-panel-tint) !important;
   box-shadow:
     0 8px 22px rgb(var(--ds-bg-rgb) / .16),
     inset 0 0 0 1px rgb(var(--ds-muted-rgb) / .20) !important;
@@ -1549,7 +1574,7 @@ html[data-dream-skin="active"] [class*="_homeUtilityBar_"] {
   margin-inline: 0 !important;
   padding-inline: 18px !important;
   border-radius: 22px 22px 0 0 !important;
-  background: rgb(var(--ds-panel-rgb) / .94) !important;
+  background: var(--ds-panel-tint) !important;
   box-shadow:
     inset 1px 0 rgb(var(--ds-muted-rgb) / .18),
     inset -1px 0 rgb(var(--ds-muted-rgb) / .18),
@@ -1683,7 +1708,7 @@ html[data-dream-skin="active"] [role="main"][data-dream-home-hero="true"] div[da
   padding-top: 28px !important;
   border: 1px solid rgb(var(--ds-muted-rgb) / .16);
   border-bottom: 0;
-  background: rgb(var(--ds-panel-rgb) / .92) !important;
+  background: var(--ds-panel-tint) !important;
 }
 
 html[data-dream-skin="active"] [role="main"][data-dream-home-hero="true"] div[data-dream-project-strip="true"]::before {
@@ -2105,6 +2130,31 @@ html[data-dream-skin="active"][data-dream-shell="light"]
   opacity: 1 !important;
 }
 
+/* 插件、技能、资料空间、站点和定时任务共用固定页头，底色由伪元素绘制。 */
+html[data-dream-skin="active"] [data-app-shell-main-surface]
+  [data-expand-search][data-sticky]::before,
+html[data-dream-skin="active"] [data-app-shell-inline-page-header]
+  .bg-surface.min-h-full.w-full {
+  background: transparent !important;
+}
+
+html[data-dream-skin="active"] [data-plugin-contextual-sidebar] {
+  background: var(--ds-panel-tint) !important;
+}
+
+/* 输入框的附件和命令列表独立于 Radix 菜单，固定分组标题也需要透明。 */
+html[data-dream-skin="active"] :is(.composer-home-top-menu,
+  .bg-surface-elevated-secondary[class*="--suggestion-menu-"]) {
+  --suggestion-menu-header-background: transparent;
+  background: var(--ds-menu-tint) !important;
+  color: var(--ds-text) !important;
+  border-color: rgb(var(--ds-muted-rgb) / .26) !important;
+}
+
+html[data-dream-skin="active"] [class~="group/browser-card"][class~="bg-surface-elevated-secondary/50"] {
+  background: var(--ds-card-tint) !important;
+}
+
 /* 菜单、模型选择器、弹窗和个人菜单使用同一套半透明面板。
    ds-text/ds-muted 由背景明暗分析决定，浅图保持深色字，暗图自动转为浅色字。 */
 html[data-dream-skin="active"]
@@ -2121,7 +2171,7 @@ html[data-dream-skin="active"]
   --color-token-foreground: var(--ds-text) !important;
   --color-token-text-primary: var(--ds-text) !important;
   --color-token-text-secondary: var(--ds-muted) !important;
-  background: rgb(var(--ds-panel-rgb) / .64) !important;
+  background: var(--ds-menu-tint) !important;
   background-image: none !important;
   border-color: rgb(var(--ds-muted-rgb) / .26) !important;
   box-shadow: none !important;
@@ -2140,20 +2190,20 @@ html[data-dream-skin="active"] [data-radix-popper-content-wrapper]:not([role]) {
 /* 个人菜单与其他浮层使用相同透明度；打开时由 renderer 只裁掉菜单下方的
    会话列表，保留背景图/视频，并在菜单收起后立即恢复列表。 */
 html[data-dream-skin="active"] [role="menu"] {
-  background: rgb(var(--ds-panel-rgb) / .64) !important;
+  background: var(--ds-menu-tint) !important;
   border-color: rgb(var(--ds-muted-rgb) / .30) !important;
 }
 
 /* 折叠侧栏的悬浮预览与普通菜单使用相同的半透明底色。 */
 html[data-dream-skin="active"]
   [data-slate-sidebar-content][class~="bg-(--app-shell-sidebar-popover-background)"] {
-  background-color: rgb(var(--ds-panel-rgb) / .64) !important;
+  background-color: var(--ds-menu-tint) !important;
 }
 
 /* 固定搜索栏叠在菜单底色上，只补一层较浅的底色以区分滚动内容。 */
 html[data-dream-skin="active"] [role="menu"]
   .sticky[class~="bg-surface-elevated-secondary"][class~="before:bg-surface-elevated-secondary"] {
-  background-color: rgb(var(--ds-panel-rgb) / .34) !important;
+  background-color: rgb(var(--ds-panel-rgb) / .14) !important;
 }
 
 html[data-dream-skin="active"] [role="menu"]
@@ -2270,7 +2320,7 @@ html[data-dream-skin="active"]
   > div[class~="bg-background-primary-soft/70"][class~="backdrop-blur-sm"] {
   color: var(--ds-text) !important;
   -webkit-text-fill-color: var(--ds-text) !important;
-  background: rgb(var(--ds-panel-rgb) / .48) !important;
+  background: var(--ds-panel-tint) !important;
   background-image: none !important;
   border-color: rgb(var(--ds-muted-rgb) / .24) !important;
   box-shadow: none !important;
@@ -2341,13 +2391,17 @@ html[data-dream-skin="active"][data-dream-shell="light"]
   border-color: rgb(var(--ds-accent-rgb) / .56) !important;
 }
 
-/* The sidebar owns its scroll rail.  Let the thumb inherit the active
-   artwork accent instead of the generic grey native scrollbar, while keeping
-   both track and gaps transparent. */
+/* 侧栏轨道保持透明，平时淡化滑块，鼠标移入时才显示主题色。 */
 html[data-dream-skin="active"]
   aside.app-shell-left-panel
   [data-app-action-sidebar-scroll] {
-  scrollbar-color: rgb(var(--ds-accent-rgb) / .72) transparent !important;
+  scrollbar-color: rgb(var(--ds-text-rgb) / .30) transparent !important;
+}
+
+html[data-dream-skin="active"]
+  aside.app-shell-left-panel
+  [data-app-action-sidebar-scroll]:hover {
+  scrollbar-color: rgb(var(--ds-accent-rgb) / .55) transparent !important;
 }
 
 html[data-dream-skin="active"]
@@ -2366,7 +2420,7 @@ html[data-dream-skin="active"]
 html[data-dream-skin="active"]
   aside.app-shell-left-panel
   [data-app-action-sidebar-scroll]::-webkit-scrollbar-thumb {
-  background: rgb(var(--ds-accent-rgb) / .62) !important;
+  background: rgb(var(--ds-text-rgb) / .30) !important;
   background-clip: padding-box !important;
   border: 3px solid transparent !important;
   border-radius: 999px !important;
@@ -2375,7 +2429,7 @@ html[data-dream-skin="active"]
 html[data-dream-skin="active"]
   aside.app-shell-left-panel
   [data-app-action-sidebar-scroll]::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--ds-accent-rgb) / .88) !important;
+  background: rgb(var(--ds-accent-rgb) / .55) !important;
   background-clip: padding-box !important;
 }
 
@@ -2389,7 +2443,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
     [class*="DiffEditor"], .monaco-editor, .monaco-diff-editor, .editor-widget) {
   color: rgb(30 32 36) !important;
   -webkit-text-fill-color: rgb(30 32 36) !important;
-  background: rgb(252 252 252 / .96) !important;
+  background: var(--ds-panel-tint) !important;
   border-color: rgb(99 105 116 / .26) !important;
   box-shadow: none !important;
 }
@@ -2403,7 +2457,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
     .monaco-editor-background, .margin, .monaco-scrollable-element) {
   color: rgb(30 32 36) !important;
   -webkit-text-fill-color: rgb(30 32 36) !important;
-  background: rgb(252 252 252 / .98) !important;
+  background: transparent !important;
   background-image: none !important;
   border-color: rgb(99 105 116 / .28) !important;
   box-shadow: none !important;
@@ -2477,7 +2531,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
     [class*="bg-primary-soft"], [class*="border-border"]) {
   color: rgb(30 32 36) !important;
   -webkit-text-fill-color: rgb(30 32 36) !important;
-  background: rgb(var(--ds-panel-rgb) / .56) !important;
+  background: var(--ds-panel-tint) !important;
   background-image: none !important;
   border-color: rgb(var(--ds-muted-rgb) / .26) !important;
   box-shadow: none !important;
@@ -2493,15 +2547,15 @@ html[data-dream-skin="active"][data-dream-shell="light"]
   color: var(--ds-text) !important;
   -webkit-text-fill-color: var(--ds-text) !important;
   color-scheme: light !important;
-  background: rgb(252 252 252 / .96) !important;
+  background: transparent !important;
   background-image: none !important;
   border-color: rgb(99 105 116 / .28) !important;
   box-shadow: none !important;
-  --codex-diffs-surface-override: rgb(252 252 252 / .96) !important;
-  --color-codex-diff-surface: rgb(252 252 252 / .96) !important;
-  --vscode-editor-background: rgb(252 252 252 / .96) !important;
+  --codex-diffs-surface-override: transparent !important;
+  --color-codex-diff-surface: transparent !important;
+  --vscode-editor-background: transparent !important;
   --vscode-editor-foreground: rgb(30 32 36) !important;
-  --vscode-editorGutter-background: rgb(245 246 247 / .98) !important;
+  --vscode-editorGutter-background: transparent !important;
   --vscode-editorLineNumber-foreground: rgb(99 105 116) !important;
 }
 
@@ -2514,7 +2568,7 @@ html[data-dream-skin="active"][data-dream-shell="dark"]
     [class*="DiffEditor"], .monaco-editor, .monaco-diff-editor, .editor-widget) {
   color: rgb(235 238 244) !important;
   -webkit-text-fill-color: rgb(235 238 244) !important;
-  background: rgb(24 26 31 / .96) !important;
+  background: var(--ds-panel-tint) !important;
   border-color: rgb(163 171 184 / .26) !important;
   box-shadow: none !important;
 }
@@ -2526,7 +2580,7 @@ html[data-dream-skin="active"][data-dream-shell="dark"]
   :is(.monaco-editor-background, .margin, .monaco-scrollable-element) {
   color: rgb(235 238 244) !important;
   -webkit-text-fill-color: rgb(235 238 244) !important;
-  background: rgb(24 26 31 / .98) !important;
+  background: transparent !important;
   background-image: none !important;
   border-color: rgb(163 171 184 / .26) !important;
 }
@@ -2537,15 +2591,15 @@ html[data-dream-skin="active"][data-dream-shell="dark"]
   color: rgb(235 238 244) !important;
   -webkit-text-fill-color: rgb(235 238 244) !important;
   color-scheme: dark !important;
-  background: rgb(24 26 31 / .96) !important;
+  background: transparent !important;
   background-image: none !important;
   border-color: rgb(163 171 184 / .26) !important;
   box-shadow: none !important;
-  --codex-diffs-surface-override: rgb(24 26 31 / .96) !important;
-  --color-codex-diff-surface: rgb(24 26 31 / .96) !important;
-  --vscode-editor-background: rgb(24 26 31 / .96) !important;
+  --codex-diffs-surface-override: transparent !important;
+  --color-codex-diff-surface: transparent !important;
+  --vscode-editor-background: transparent !important;
   --vscode-editor-foreground: rgb(235 238 244) !important;
-  --vscode-editorGutter-background: rgb(24 26 31 / .98) !important;
+  --vscode-editorGutter-background: transparent !important;
   --vscode-editorLineNumber-foreground: rgb(163 171 184) !important;
 }
 
@@ -2554,7 +2608,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
   :is(header, [role="tablist"], [role="toolbar"], [class*="Header"], [class*="header"], [class*="Toolbar"], [class*="toolbar"]) {
   color: rgb(30 32 36) !important;
   -webkit-text-fill-color: rgb(30 32 36) !important;
-  background: rgb(245 246 247 / .98) !important;
+  background: transparent !important;
   background-image: none !important;
   border-color: rgb(99 105 116 / .24) !important;
   box-shadow: none !important;
@@ -2565,7 +2619,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
   :is(button, input, [role="combobox"], [role="searchbox"], [class*="border"], [class*="ring"], [class*="outline"]) {
   color: rgb(30 32 36) !important;
   -webkit-text-fill-color: rgb(30 32 36) !important;
-  background: rgb(245 246 247 / .98) !important;
+  background: transparent !important;
   background-image: none !important;
   border: 1px solid rgb(99 105 116 / .32) !important;
   outline: none !important;
@@ -2577,7 +2631,7 @@ html[data-dream-skin="active"][data-dream-shell="dark"]
   :is(button, input, [role="combobox"], [role="searchbox"], [class*="border"], [class*="ring"], [class*="outline"]) {
   color: rgb(235 238 244) !important;
   -webkit-text-fill-color: rgb(235 238 244) !important;
-  background: rgb(32 35 41 / .98) !important;
+  background: transparent !important;
   background-image: none !important;
   border: 1px solid rgb(163 171 184 / .32) !important;
   outline: none !important;
@@ -2591,7 +2645,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
   :is([role="dialog"], [aria-modal="true"])[data-dream-editor-dialog="true"] {
   color: rgb(30 32 36) !important;
   -webkit-text-fill-color: rgb(30 32 36) !important;
-  background: rgb(252 252 252 / .96) !important;
+  background: var(--ds-panel-tint) !important;
   border-color: rgb(99 105 116 / .28) !important;
 }
 
@@ -2599,7 +2653,7 @@ html[data-dream-skin="active"][data-dream-shell="dark"]
   :is([role="dialog"], [aria-modal="true"])[data-dream-editor-dialog="true"] {
   color: rgb(235 238 244) !important;
   -webkit-text-fill-color: rgb(235 238 244) !important;
-  background: rgb(24 26 31 / .96) !important;
+  background: var(--ds-panel-tint) !important;
   border-color: rgb(163 171 184 / .28) !important;
 }
 
@@ -2608,7 +2662,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
   :is(header, [role="toolbar"], [class*="Header"], [class*="header"], [class*="Toolbar"], [class*="toolbar"]) {
   color: rgb(30 32 36) !important;
   -webkit-text-fill-color: rgb(30 32 36) !important;
-  background: rgb(245 246 247 / .98) !important;
+  background: transparent !important;
   background-image: none !important;
   border-color: rgb(99 105 116 / .24) !important;
   box-shadow: none !important;
@@ -2619,7 +2673,7 @@ html[data-dream-skin="active"][data-dream-shell="dark"]
   :is(header, [role="toolbar"], [class*="Header"], [class*="header"], [class*="Toolbar"], [class*="toolbar"]) {
   color: rgb(235 238 244) !important;
   -webkit-text-fill-color: rgb(235 238 244) !important;
-  background: rgb(32 35 41 / .98) !important;
+  background: transparent !important;
   background-image: none !important;
   border-color: rgb(163 171 184 / .24) !important;
   box-shadow: none !important;
@@ -2660,7 +2714,7 @@ html[data-dream-skin="active"][data-dream-shell="light"] main
   :is([class*="turn-diff" i], [class*="diff-editor" i], [class*="editor-widget" i]) {
   color: rgb(30 32 36) !important;
   -webkit-text-fill-color: rgb(30 32 36) !important;
-  background: rgb(252 252 252 / .96) !important;
+  background: var(--ds-panel-tint) !important;
   border-color: rgb(99 105 116 / .28) !important;
   box-shadow: none !important;
 }
@@ -2669,7 +2723,7 @@ html[data-dream-skin="active"][data-dream-shell="dark"] main
   :is([class*="turn-diff" i], [class*="diff-editor" i], [class*="editor-widget" i]) {
   color: rgb(235 238 244) !important;
   -webkit-text-fill-color: rgb(235 238 244) !important;
-  background: rgb(24 26 31 / .96) !important;
+  background: var(--ds-panel-tint) !important;
   border-color: rgb(163 171 184 / .28) !important;
   box-shadow: none !important;
 }
@@ -2679,7 +2733,7 @@ html[data-dream-skin="active"][data-dream-shell="light"] main
   :is([class*="sticky" i], [class*="header" i], [class*="toolbar" i], [data-markdown-copy="exclude"], [role="toolbar"]) {
   color: rgb(30 32 36) !important;
   -webkit-text-fill-color: rgb(30 32 36) !important;
-  background: rgb(245 246 247 / .98) !important;
+  background: transparent !important;
   background-image: none !important;
   border-color: rgb(99 105 116 / .24) !important;
   box-shadow: none !important;
@@ -2690,7 +2744,7 @@ html[data-dream-skin="active"][data-dream-shell="dark"] main
   :is([class*="sticky" i], [class*="header" i], [class*="toolbar" i], [data-markdown-copy="exclude"], [role="toolbar"]) {
   color: rgb(235 238 244) !important;
   -webkit-text-fill-color: rgb(235 238 244) !important;
-  background: rgb(32 35 41 / .98) !important;
+  background: transparent !important;
   background-image: none !important;
   border-color: rgb(163 171 184 / .24) !important;
   box-shadow: none !important;
@@ -2729,7 +2783,7 @@ html[data-dream-skin="active"][data-dream-shell="dark"]
   :is(header, [role="tablist"], [role="toolbar"], [class*="Header"], [class*="header"], [class*="Toolbar"], [class*="toolbar"]) {
   color: rgb(235 238 244) !important;
   -webkit-text-fill-color: rgb(235 238 244) !important;
-  background: rgb(32 35 41 / .98) !important;
+  background: transparent !important;
   background-image: none !important;
   border-color: rgb(163 171 184 / .24) !important;
   box-shadow: none !important;
@@ -2742,7 +2796,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
   :is([data-app-shell-tabs], [class*="group/file-diff"])
   :is(button, [role="tab"])[data-active="true"] {
   color: rgb(30 32 36) !important;
-  background: rgb(255 255 255) !important;
+  background: rgb(var(--ds-accent-rgb) / .16) !important;
 }
 
 html[data-dream-skin="active"][data-dream-shell="dark"]
@@ -2752,7 +2806,7 @@ html[data-dream-skin="active"][data-dream-shell="dark"]
   :is([data-app-shell-tabs], [class*="group/file-diff"])
   :is(button, [role="tab"])[data-active="true"] {
   color: rgb(235 238 244) !important;
-  background: rgb(44 48 57) !important;
+  background: rgb(var(--ds-accent-rgb) / .16) !important;
 }
 
 /* Current Electron builds add a class selector with a native scrollbar token
@@ -2784,7 +2838,7 @@ html[data-dream-skin="active"][data-dream-shell="light"]
   :is([data-composer-attachments], [data-composer-layout="multiline"])
   > :is([class*="bg-background-primary-soft"], [class*="bg-surface"],
     [class*="bg-primary-soft"], [class*="border-border"]) {
-  background: rgb(var(--ds-panel-rgb) / .56) !important;
+  background: var(--ds-panel-tint) !important;
   background-image: none !important;
   border-color: rgb(var(--ds-muted-rgb) / .26) !important;
   box-shadow: none !important;
@@ -3091,17 +3145,18 @@ html[data-dream-skin="active"][data-dream-shell] body main
   box-shadow: none !important;
 }
 
-/* In the current Windows shell, the wide-artwork composer root spans the
-   full bottom lane. It is layout chrome rather than the actual input card;
-   keep it clear so it does not leave a dark strip below the conversation. */
+/* 首页的输入底色画在 data-composer-body，会话则画在输入框根节点。
+   同步清除原生填充变量与工具栏底色，避免两层叠出灰块。 */
 html[data-dream-skin="active"][data-dream-art-wide="true"][data-dream-shell]
-  :is([data-ds-part="composer"], :is([class*="_ComposerLayoutRoot_"], [class*="ComposerLayoutRoot-"]), :is([class*="_ComposerLayoutFooter_"], [class*="ComposerLayoutFooter-"])) {
+  :is([data-ds-part="composer"], [data-composer-surface-variant], [data-composer-body],
+    [data-composer-footer-responsive], [class*="_ComposerLayoutRoot_"], [class*="ComposerLayoutRoot-"],
+    [class*="_ComposerLayoutFooter_"], [class*="ComposerLayoutFooter-"]) {
   background: transparent !important;
-  background-image: none !important;
   border: 0 !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   --composer-layout-surface-background: transparent !important;
+  --composer-layout-surface-fill: transparent !important;
   --composer-layout-surface-backdrop-filter: none !important;
 }
 
@@ -3164,7 +3219,7 @@ html[data-dream-skin="active"] .settings-dialog-content
   :is(.bg-surface.rounded-2xl[class~="min-h-56"],
     table[data-page-size] > thead.bg-surface,
     .sticky.bg-surface[class~="after:from-surface"]) {
-  --color-surface: rgb(var(--ds-panel-rgb) / .34) !important;
+  --color-surface: var(--ds-panel-tint) !important;
 }
 
 /* 设置导航在内容区外侧，不能仅靠 main:has(设置按钮) 来识别内容背景。 */
@@ -3175,14 +3230,14 @@ html[data-dream-skin="active"][data-dream-base-state="settings"]
 }
 
 html[data-dream-skin="active"][data-dream-base-state="settings"] aside.app-shell-left-panel {
-  background: rgb(var(--ds-panel-rgb) / .32) !important;
+  background: var(--ds-panel-tint) !important;
   box-shadow: none !important;
 }
 
 html[data-dream-skin="active"] main[data-dream-settings-content="true"] {
   color: var(--ds-text) !important;
   -webkit-text-fill-color: var(--ds-text) !important;
-  background: rgb(var(--ds-panel-rgb) / .54) !important;
+  background: var(--ds-panel-tint) !important;
   background-image: none !important;
 }
 
@@ -3193,7 +3248,7 @@ html[data-dream-skin="active"] main[data-dream-settings-content="true"]
     [class~="bg-background-primary-soft"], [class~="bg-surface-elevated-secondary"]) {
   color: var(--ds-text) !important;
   -webkit-text-fill-color: var(--ds-text) !important;
-  background: rgb(var(--ds-panel-rgb) / .60) !important;
+  background: var(--ds-panel-tint) !important;
   background-image: none !important;
   border-color: rgb(var(--ds-muted-rgb) / .24) !important;
   box-shadow: none !important;
@@ -3212,7 +3267,7 @@ html[data-dream-skin="active"][data-dream-base-state="settings"] body
   main [class~="electron:bg-surface"] {
   color: var(--ds-text) !important;
   -webkit-text-fill-color: var(--ds-text) !important;
-  background: rgb(var(--ds-panel-rgb) / .54) !important;
+  background: var(--ds-panel-tint) !important;
   background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -3222,7 +3277,7 @@ html[data-dream-skin="active"][data-dream-base-state="settings"] body
   main div.rounded-2xl.overflow-hidden.border.border-default {
   color: var(--ds-text) !important;
   -webkit-text-fill-color: var(--ds-text) !important;
-  background: rgb(var(--ds-panel-2-rgb) / .52) !important;
+  background: var(--ds-card-tint) !important;
   border-color: rgb(var(--ds-muted-rgb) / .24) !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -3232,7 +3287,7 @@ html[data-dream-skin="active"][data-dream-base-state="settings"] body
   [class~="bg-background-primary-soft/90"] {
   color: var(--ds-text) !important;
   -webkit-text-fill-color: var(--ds-text) !important;
-  background: rgb(var(--ds-panel-rgb) / .48) !important;
+  background: var(--ds-panel-tint) !important;
   border-color: rgb(var(--ds-muted-rgb) / .24) !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -3250,13 +3305,13 @@ html[data-dream-skin="active"][data-dream-base-state="settings"] body main {
   --color-surface: transparent;
   --color-background-primary: transparent;
   /* 额度卡片以内联样式优先读取 panel，必须同时映射这个变量。 */
-  --color-background-panel: rgb(var(--ds-panel-rgb) / .48);
-  --color-surface-secondary: rgb(var(--ds-panel-rgb) / .48);
-  --color-surface-tertiary: rgb(var(--ds-panel-2-rgb) / .52);
-  --color-surface-elevated: rgb(var(--ds-panel-rgb) / .48);
-  --color-surface-elevated-secondary: rgb(var(--ds-panel-rgb) / .48);
-  --color-background-primary-soft: rgb(var(--ds-panel-2-rgb) / .52);
-  --color-background-primary-soft-alpha: rgb(var(--ds-panel-2-rgb) / .32);
+  --color-background-panel: var(--ds-panel-tint);
+  --color-surface-secondary: var(--ds-panel-tint);
+  --color-surface-tertiary: var(--ds-card-tint);
+  --color-surface-elevated: var(--ds-panel-tint);
+  --color-surface-elevated-secondary: var(--ds-panel-tint);
+  --color-background-primary-soft: var(--ds-card-tint);
+  --color-background-primary-soft-alpha: var(--ds-card-tint);
   --color-text: var(--ds-text);
   --color-text-secondary: var(--ds-muted);
   --color-text-tertiary: var(--ds-muted);
@@ -3270,7 +3325,7 @@ html[data-dream-skin="active"][data-dream-base-state="settings"] body main
   :is([class~="bg-surface"], [class~="bg-surface-elevated"],
     [class~="bg-surface-elevated-secondary"], [class~="bg-primary-soft"],
     [class~="bg-background-primary-soft"]) {
-  background: rgb(var(--ds-panel-rgb) / .48) !important;
+  background: var(--ds-panel-tint) !important;
   background-image: none !important;
   border-color: rgb(var(--ds-muted-rgb) / .24) !important;
   box-shadow: none !important;
@@ -3290,7 +3345,7 @@ html[data-dream-skin="active"][data-dream-base-state="settings"] body main
 html[data-dream-skin="active"]
   main:is(.main-surface, [data-app-shell-main-surface], [class*="_MainContentSurface_"])[data-dream-surface-route="thread"]
   > header:is(.app-header-tint, [data-app-shell-header-edge-scroll], [class*="_Header_"]) {
-  background: rgb(var(--ds-panel-rgb) / .96) !important;
+  background: var(--ds-panel-tint) !important;
   background-image: none !important;
   backdrop-filter: none !important;
 }
@@ -3493,7 +3548,7 @@ html[data-dream-skin="active"][data-dream-shell] body
 /* 悬浮聊天的装饰面板去底，保留新版通过阴影绘制的键盘焦点环。 */
 html[data-dream-skin="active"][data-dream-shell] body
   :is([data-pip-obstacle="quick-chat"],
-    [data-pip-obstacle="quick-chat"] > [class*="_floatingSurface_"],
+    [data-pip-obstacle="quick-chat"] > :is([class*="_floatingSurface_"], [class*="floatingSurface-"]),
     [data-quick-chat-host] [class~="group/chat-frame"]
       [class~="bg-surface-elevated-secondary"][class~="pointer-events-none"][class~="absolute"]) {
   background: transparent !important;
@@ -3501,7 +3556,7 @@ html[data-dream-skin="active"][data-dream-shell] body
 }
 
 html[data-dream-skin="active"][data-dream-shell] body
-  [data-pip-obstacle="quick-chat"] > [class*="_floatingSurface_"] {
+  [data-pip-obstacle="quick-chat"] > :is([class*="_floatingSurface_"], [class*="floatingSurface-"]) {
   border: 1px solid rgb(var(--ds-muted-rgb) / .24) !important;
   box-shadow: 0 8px 24px rgb(var(--ds-bg-rgb) / .20),
     inset 0 1px rgb(var(--ds-text-rgb) / .08) !important;
@@ -3602,10 +3657,10 @@ html[data-dream-skin="active"] #codex-dream-skin-usage-status .ds-usage-panel {
   max-width: 100%;
   overflow: hidden;
   padding: 4px 12px;
-  border: 1px solid rgb(var(--ds-line-rgb) / .24);
+  border: 1px solid rgb(var(--ds-line-rgb) / .14);
   border-radius: 9px;
-  background: rgb(var(--ds-panel-rgb) / .38);
-  box-shadow: 0 3px 12px rgb(var(--ds-bg-rgb) / .22);
+  background: rgb(var(--ds-panel-rgb) / .12);
+  box-shadow: 0 2px 8px rgb(var(--ds-bg-rgb) / .09);
   color: var(--ds-text);
   -webkit-text-fill-color: var(--ds-text);
   text-shadow: 0 1px 3px rgb(0 0 0 / .55);
@@ -3626,7 +3681,7 @@ html[data-dream-skin="active"] #codex-dream-skin-usage-status [data-usage-field=
 }
 html[data-dream-skin="active"] #codex-dream-skin-usage-status [data-usage-field] + [data-usage-field] {
   padding-left: 10px;
-  border-left: 1px solid rgb(var(--ds-line-rgb) / .28);
+  border-left: 1px solid rgb(var(--ds-line-rgb) / .18);
 }
 html[data-dream-skin="active"] #codex-dream-skin-usage-status [data-usage-field="expires"] {
   flex-shrink: 1;

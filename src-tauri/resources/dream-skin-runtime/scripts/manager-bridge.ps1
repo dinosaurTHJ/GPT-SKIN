@@ -50,10 +50,11 @@ function Get-ManagerSession {
 }
 
 function Start-ManagerSession {
+  # 沿用启动脚本已有的会话监听，让后续新建的 Codex 窗口也加载当前主题。
   $startScript = Join-Path $PSScriptRoot 'start-dream-skin.ps1'
   $result = Invoke-DreamSkinNative -FilePath $PowerShell -ArgumentList @(
     '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned',
-    '-File', $startScript, '-Port', "$Port", '-OneShot',
+    '-File', $startScript, '-Port', "$Port",
     '-OperationLockTimeoutMilliseconds', '120000'
   )
   if ($result.ExitCode -ne 0) {
@@ -71,9 +72,20 @@ function Start-ManagerSession {
   return $session
 }
 
+function Test-ManagerWatcher {
+  param([Parameter(Mandatory = $true)][object]$Session)
+  $state = $Session.State
+  if (-not $state.injectorPid -or $state.browserId -cne $Session.Identity.BrowserId) { return $false }
+  $started = Get-DreamSkinProcessStartedAt -ProcessId $state.injectorPid
+  return ($started -and $started -eq (ConvertTo-DreamSkinUtcTimestamp -Value $state.injectorStartedAt))
+}
+
 function Ensure-ManagerSession {
   $session = Get-ManagerSession
-  if ($null -eq $session) { $session = Start-ManagerSession }
+  if ($null -eq $session -or
+      (-not (Test-DreamSkinPaused -StateRoot $StateRoot) -and -not (Test-ManagerWatcher -Session $session))) {
+    $session = Start-ManagerSession
+  }
   return $session
 }
 
@@ -81,8 +93,10 @@ function Invoke-ManagerInjection {
   param([Parameter(Mandatory = $true)][object]$Session)
   $paths = Get-DreamSkinThemePaths -StateRoot $StateRoot
   $node = Get-DreamSkinNodeRuntime
+  # 监听进程会同步主题变更，管理器只等待目标版本生效，避免并发传输两次视频。
+  $mode = if (Test-ManagerWatcher -Session $Session) { '--verify' } else { '--once' }
   $result = Invoke-DreamSkinNative -FilePath $node.Path -ArgumentList @(
-    $Injector, '--once', '--port', "$($Session.Port)", '--browser-id', $Session.Identity.BrowserId,
+    $Injector, $mode, '--port', "$($Session.Port)", '--browser-id', $Session.Identity.BrowserId,
     '--theme-dir', $paths.Active, '--timeout-ms', '30000'
   )
   if ($result.ExitCode -ne 0) {

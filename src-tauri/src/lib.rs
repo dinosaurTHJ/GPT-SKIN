@@ -191,6 +191,11 @@ fn image_category(root: &Path, path: &Path) -> String {
 
 fn runtime_root(app: &AppHandle) -> Result<PathBuf, String> {
     let mut candidates = Vec::new();
+    let source_runtime =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(r"resources\dream-skin-runtime");
+    // 开发时从源码目录启动多窗口监听，避免常驻的 node.exe 锁住 Tauri 重新复制的构建资源。
+    #[cfg(dev)]
+    candidates.push(source_runtime);
     if let Ok(resource_dir) = app.path().resource_dir() {
         candidates.push(resource_dir.join(r"resources\dream-skin-runtime"));
         candidates.push(resource_dir.join("dream-skin-runtime"));
@@ -201,8 +206,8 @@ fn runtime_root(app: &AppHandle) -> Result<PathBuf, String> {
             candidates.push(parent.join("dream-skin-runtime"));
         }
     }
-    candidates
-        .push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(r"resources\dream-skin-runtime"));
+    #[cfg(not(dev))]
+    candidates.push(source_runtime);
     candidates
         .into_iter()
         .find(|candidate| {

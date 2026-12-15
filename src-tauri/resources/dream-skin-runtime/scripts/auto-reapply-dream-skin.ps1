@@ -99,7 +99,7 @@ try {
           # start 脚本会再次验证官方 Store 包身份、CDP 归属及暂停标记后才重启并注入。
           $startArguments = @(
             '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned',
-            '-File', $StartScript, '-Port', "$($context.Port)", '-RestartExisting', '-OneShot',
+            '-File', $StartScript, '-Port', "$($context.Port)", '-RestartExisting',
             '-RequireUnpaused', '-OperationLockTimeoutMilliseconds', '5000'
           )
           $result = Invoke-DreamSkinNative -FilePath $PowerShell -ArgumentList $startArguments

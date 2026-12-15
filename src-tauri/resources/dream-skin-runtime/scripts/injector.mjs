@@ -1376,10 +1376,11 @@ export async function verifySession(
         result.suggestionLabelColorsMatch
       ))
     );
-    result.pass = result.installed && result.version === result.expectedVersion &&
-      result.stylePresent && result.businessClassPollution === 0 && windowPass &&
-      documentPass && viewportPass && structurePass &&
-      payloadPass && homePass;
+    const installed = result.installed && result.version === result.expectedVersion &&
+      result.stylePresent && result.businessClassPollution === 0 && payloadPass;
+    // 被最大化窗口遮住的页面可确认样式已安装，但不能当作可见窗口通过显示校验。
+    result.installedInBackground = installed && result.documentHidden;
+    result.pass = installed && windowPass && documentPass && viewportPass && structurePass && homePass;
     return result;
   })()`);
 }
@@ -1390,6 +1391,7 @@ async function waitForVerifiedSession(
   timeoutMs,
   expectedThemeId = null,
   expectedRevision = null,
+  allowBackground = false,
 ) {
   const deadline = Date.now() + timeoutMs;
   let lastResult;
@@ -1398,7 +1400,7 @@ async function waitForVerifiedSession(
     try {
       lastResult = await verifySession(session, targetId, expectedThemeId, expectedRevision);
       lastError = null;
-      if (lastResult.pass) return lastResult;
+      if (lastResult.pass || (allowBackground && lastResult.installedInBackground)) return lastResult;
     } catch (error) {
       lastError = error;
     }
@@ -1483,6 +1485,7 @@ async function runOneShot(options) {
     throw error;
   }
   const results = [];
+  const allowBackground = connected.length > 1 && !options.screenshot && !options.reload;
   let screenshotCaptured = false;
   try {
     for (const { target, session, probe } of connected) {
@@ -1528,10 +1531,13 @@ async function runOneShot(options) {
               options.timeoutMs,
               loadedPayload?.theme.id ?? null,
               loadedPayload?.revision ?? null,
+              allowBackground,
             )
             : await verifySession(session, target.id);
         results.push({ targetId: target.id, markers: probe.markers, result: verified });
-        if (operationToken) {
+        if (operationToken && allowBackground && verified?.installedInBackground) {
+          await bestEffortOperationUi(session, "hide", operationToken, "loading", "");
+        } else if (operationToken) {
           const passed = options.mode === "remove" ? verified === true : verified?.pass;
           await presentOperationUi(
             session,
@@ -1567,8 +1573,11 @@ async function runOneShot(options) {
     for (const { session } of connected) session.close();
   }
   console.log(JSON.stringify({ mode: options.mode, port: options.port, targets: results }, null, 2));
-  const failed = results.length === 0 || results.some((item) =>
-    item.error || (options.mode === "remove" ? item.result !== true : !item.result?.pass));
+  // 至少一个窗口实际显示成功，其余窗口必须通过相同的版本和样式检查。
+  const failed = options.mode === "remove"
+    ? !results.length || results.some((item) => item.error || item.result !== true)
+    : !results.some((item) => item.result?.pass) || results.some((item) =>
+      item.error || !(item.result?.pass || (allowBackground && item.result?.installedInBackground)));
   if (failed) process.exitCode = 2;
 }
 
