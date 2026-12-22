@@ -751,6 +751,10 @@ function ConvertTo-DreamSkinCodexInstall {
     $applications = @($Manifest.Package.Applications.Application | Where-Object {
       "$($_.Executable)".Replace('/', '\') -ieq 'app\ChatGPT.exe'
     })
+    if ($applications.Count -gt 1) {
+      # Skydive shares ChatGPT.exe with the main App entry but passes --open-skydive.
+      $applications = @($applications | Where-Object { $_.Id -ceq 'App' })
+    }
     if ($applications.Count -ne 1) { return $null }
     $applicationId = "$($applications[0].Id)"
   } catch {

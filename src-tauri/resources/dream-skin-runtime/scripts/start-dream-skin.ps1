@@ -8,7 +8,8 @@ param(
   [switch]$OneShot,
   [ValidateRange(0, 300000)][int]$OperationLockTimeoutMilliseconds = 0,
   [switch]$RequireUnpaused,
-  [ValidatePattern('^[a-f0-9]{32}$')][string]$ResultToken
+  [ValidatePattern('^[a-f0-9]{32}$')][string]$ResultToken,
+  [ValidatePattern('^[a-f0-9]{32}$')][string]$ManagerErrorToken
 )
 
 $ErrorActionPreference = 'Stop'
@@ -693,6 +694,16 @@ try {
   }
 } catch {
   $startError = $_
+  if ($ManagerErrorToken) {
+    # 独立启动时没有重定向的错误流，用本次调用专属的文件回传原始错误。
+    try {
+      $errorPath = Join-Path $StateRoot ".manager-$ManagerErrorToken.err"
+      Assert-DreamSkinNoReparseComponents -Path $errorPath
+      Write-DreamSkinUtf8FileAtomically -Path $errorPath -Content $startError.Exception.Message -ExpectedBytes $null
+    } catch {
+      Write-Warning 'Could not return the startup error to Skin Studio.'
+    }
+  }
   if ($ResultToken) {
     try {
       $reportedCategory = Get-DreamSkinStartFailureCategory `

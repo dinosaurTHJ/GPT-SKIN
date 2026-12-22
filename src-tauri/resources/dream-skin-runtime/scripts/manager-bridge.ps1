@@ -50,20 +50,32 @@ function Get-ManagerSession {
 }
 
 function Start-ManagerSession {
-  # 沿用启动脚本已有的会话监听，让后续新建的 Codex 窗口也加载当前主题。
+  # 独立启动并只等待启动脚本，避免常驻监听进程继承输出管道，导致界面一直等待。
   $startScript = Join-Path $PSScriptRoot 'start-dream-skin.ps1'
-  $result = Invoke-DreamSkinNative -FilePath $PowerShell -ArgumentList @(
-    '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned',
-    '-File', $startScript, '-Port', "$Port",
-    '-OperationLockTimeoutMilliseconds', '120000'
+  $token = [guid]::NewGuid().ToString('N')
+  $errorPath = Join-Path $StateRoot ".manager-$token.err"
+  $lockTimeoutMs = 120000
+  $arguments = ConvertTo-DreamSkinArgumentLine -Arguments @(
+    '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned',
+    '-File', $startScript, '-Port', "$Port", '-OperationLockTimeoutMilliseconds', "$lockTimeoutMs",
+    '-ManagerErrorToken', $token
   )
-  if ($result.ExitCode -ne 0) {
-    $details = (($result.Output | Select-Object -Last 8) -join "`n").Trim()
-    if (-not $details) { $details = 'Dream Skin startup failed.' }
-    if ($details -like '*Codex is open without a verified Dream Skin CDP endpoint*') {
-      throw 'ChatGPT is already open without a verified skin connection. To avoid restarting it, close ChatGPT yourself and open it once from Skin Studio. Later Apply actions will update the running window.'
+  $startup = Start-Process -FilePath $PowerShell -ArgumentList $arguments -WindowStyle Hidden -PassThru
+  try {
+    # 与社区主题启动流程一致，为显示校验及失败回滚额外预留五分钟。
+    if (-not $startup.WaitForExit($lockTimeoutMs + 300000)) { throw 'Dream Skin startup timed out.' }
+    if ($startup.ExitCode -ne 0) {
+      if (-not (Test-Path -LiteralPath $errorPath -PathType Leaf)) { throw 'Dream Skin startup failed.' }
+      Assert-DreamSkinNoReparseComponents -Path $errorPath
+      try { $details = Read-DreamSkinUtf8File -Path $errorPath }
+      finally { Remove-Item -LiteralPath $errorPath -Force -ErrorAction SilentlyContinue }
+      if ($details -like '*Codex is open without a verified Dream Skin CDP endpoint*') {
+        throw 'ChatGPT is already open without a verified skin connection. To avoid restarting it, close ChatGPT yourself and open it once from Skin Studio. Later Apply actions will update the running window.'
+      }
+      throw $details
     }
-    throw $details
+  } finally {
+    $startup.Dispose()
   }
   $session = Get-ManagerSession
   if ($null -eq $session) {
