@@ -1790,9 +1790,9 @@ html[data-dream-skin="active"] [data-ds-part="message"] { border-radius: 16px; }
   }
 }
 
-/* Codex draws a separate backing layer behind workspace pages. Let the artwork
-   show through while preserving the native outline and page layout. */
+/* 新版 Codex 将工作区底色移到 ::before，保留 ::after 绘制的原生边框。 */
 html[data-dream-skin="active"] [data-app-shell-surface-backing],
+html[data-dream-skin="active"] [data-app-shell-surface-backing]::before,
 html[data-dream-skin="active"] [data-app-shell-main-surface]
   > [class~="electron:before:bg-surface"]::before {
   background-color: transparent !important;
@@ -2007,13 +2007,14 @@ html[data-dream-skin="active"][data-dream-art-wide="true"]
   backdrop-filter: none !important;
 }
 
-/* 新版会话 footer 用 ::before 绘制渐变、::after 绘制底部实色铺底。 */
+/* 新版 footer 的绝对定位由 CSS Module 提供。按输入框定位外层，
+   只移除 ::before 的渐变和 ::after 的实色底边。 */
 html[data-dream-skin="active"][data-dream-art-wide="true"]
   .thread-scroll-container
-  > [class~="pointer-events-none"][class~="absolute"][class~="inset-x-0"][class~="bottom-0"]:has([data-ds-part="composer"], [data-composer-surface-variant], [class*="ComposerLayoutRoot-"])::before,
+  > .pointer-events-none.inset-x-0.bottom-0:has([data-ds-part="composer"], [data-composer-surface-variant], [class*="ComposerLayoutRoot-"])::before,
 html[data-dream-skin="active"][data-dream-art-wide="true"]
   .thread-scroll-container
-  > [class~="pointer-events-none"][class~="absolute"][class~="inset-x-0"][class~="bottom-0"]:has([data-ds-part="composer"], [data-composer-surface-variant], [class*="ComposerLayoutRoot-"])::after {
+  > .pointer-events-none.inset-x-0.bottom-0:has([data-ds-part="composer"], [data-composer-surface-variant], [class*="ComposerLayoutRoot-"])::after {
   content: none !important;
   background: none !important;
 }
@@ -2636,6 +2637,16 @@ html[data-dream-skin="active"][data-dream-shell="dark"]
   border: 1px solid rgb(163 171 184 / .32) !important;
   outline: none !important;
   box-shadow: none !important;
+}
+
+/* 预览器顶部控件用变量绘制渐变，图像标注工具栏单独铺底。
+   只调整底色，保留工具按钮的悬停和选中反馈。 */
+html[data-dream-skin="active"] .codex-dialog [data-testid="viewer-header"] {
+  --color-background-viewer-control: var(--ds-menu-tint);
+}
+
+html[data-dream-skin="active"] .codex-dialog [role="toolbar"]:has([data-viewer-toolbar-drag-handle]) {
+  background-color: var(--ds-menu-tint) !important;
 }
 
 /* File previews are modal dialogs outside main, so they do not inherit the
